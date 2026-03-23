@@ -61,7 +61,7 @@ const About = () => {
                             {/* Passport-style crop: portrait ratio, face centred */}
                             <div className="w-full sm:w-[300px] overflow-hidden rounded-[5px] relative" style={{ aspectRatio: '4/5', maxHeight: '400px' }}>
                                 <img
-                                    src="/profile.webp"
+                                    src={`${import.meta.env.BASE_URL}profile.webp`}
                                     alt="Ismaeel Ibrahim"
                                     width="320"
                                     height="480"

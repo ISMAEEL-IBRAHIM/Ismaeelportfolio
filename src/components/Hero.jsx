@@ -203,7 +203,7 @@ const Hero = () => {
                             </a>
                             <a href="#contact" className="braun-btn" onClick={() => play('click')}>Contact</a>
                             <a
-                                href="/assets/Reckoning_With_Jemima.pdf"
+                                href={`${import.meta.env.BASE_URL}assets/Reckoning_With_Jemima.pdf`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="braun-btn"
@@ -249,7 +249,7 @@ const Hero = () => {
                                     }}
                                 />
                                 <img
-                                    src="/profile.webp"
+                                    src={`${import.meta.env.BASE_URL}profile.webp`}
                                     alt="Ismaeel Ibrahim"
                                     width="260"
                                     height="260"
