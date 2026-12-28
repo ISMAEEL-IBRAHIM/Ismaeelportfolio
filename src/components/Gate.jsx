@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mark, Assemble } from './Bits.jsx';
+import { Assemble } from './Bits.jsx';
 import { audio } from '../lib/audio.js';
 import { reduced } from '../hooks/useInView.js';
 
 /* Browsers only allow sound after a click, so the entry screen earns its place:
-   it asks, once per visit. */
-export default function Gate({ onEnter }) {
+   it asks before anything plays. */
+export default function Gate({ onStart, onGone }) {
   const [phase, setPhase] = useState(() => (reduced() ? 4 : 0));
   const [leaving, setLeaving] = useState(false);
   const first = useRef(null);
@@ -15,24 +15,24 @@ export default function Gate({ onEnter }) {
     const t = [[60, 1], [1050, 2], [1400, 3], [1800, 4]].map(([ms, p]) => setTimeout(() => setPhase(p), ms));
     return () => t.forEach(clearTimeout);
   }, []);
+  useEffect(() => { import('../lib/introScene.js').catch(() => {}); }, []); // fetch the film while they decide
   useEffect(() => { if (phase === 4) first.current?.focus({ preventScroll: true }); }, [phase]);
 
   const enter = (sound) => {
     if (leaving) return;
-    audio.set(sound); audio.play('enter'); audio.play('wipe');
+    audio.set(sound); audio.play('enter');
     setLeaving(true);
-    setTimeout(onEnter, reduced() ? 0 : 620);
+    onStart(); setTimeout(onGone, reduced() ? 0 : 620);
   };
 
   return (
     <div className={`gate p${phase} ${leaving ? 'leaving' : ''}`} role="dialog" aria-modal="true" aria-label="Enter the site"
       onKeyDown={(e) => { if (e.key === 'Escape') enter(false); }}>
       <div className="gate-left">
-        <div className="ticker-v" aria-hidden="true"><span>{'Define → Build → Test → Ship → '.repeat(8)}</span></div>
+        <div className="ticker-v" aria-hidden="true"><span>{'SAP → MBA → Software → '.repeat(10)}</span></div>
         <div className="gate-brand">
-          <Mark size={76} className="stack-in" />
-          <p className="wordmark"><Assemble go={phase > 0} delay={250}>IZZZ SYSTEMS</Assemble></p>
-          <p className="gate-sub">Portfolio of Ismaeel Ibrahim</p>
+          <p className="wordmark"><Assemble go={phase > 0} delay={150}>ISMAEEL</Assemble><br /><Assemble go={phase > 0} delay={300}>IBRAHIM</Assemble></p>
+          <p className="gate-sub">MBA candidate and aspiring SAP consultant</p>
         </div>
       </div>
       <div className="gate-right">

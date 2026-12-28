@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Gate from './components/Gate.jsx';
+import Intro from './components/Intro.jsx';
 import Hero, { MenuBars } from './components/Hero.jsx';
 import OrderToCash from './components/OrderToCash.jsx';
 import Gauge from './components/Gauge.jsx';
@@ -9,15 +10,20 @@ import Profile from './components/Profile.jsx';
 import Contact from './components/Contact.jsx';
 import { Mark } from './components/Bits.jsx';
 import { useSound } from './hooks/useSound.jsx';
+import { audio } from './lib/audio.js';
 import { useKonami } from './hooks/useKonami.js';
 import { reduced } from './hooks/useInView.js';
 import { SCREENS, RESUME, GITHUB, LINKEDIN, EMAIL } from './lib/data.js';
 
 const Stack = lazy(() => import('./components/Stack.jsx'));
 
+const MOOD = { hero: 0, sap: 2, gauge: 3, work: 2, skills: 3, about: 1, contact: 0 }; // music follows the page
+
 export default function App() {
   const { on, toggle, play } = useSound();
-  const [inside, setInside] = useState(() => { try { return !!window.location.hash || sessionStorage.getItem('entered') === '1'; } catch { return false; } });
+  const [inside, setInside] = useState(() => !!window.location.hash); // direct links go straight in
+  const [gate, setGate] = useState(!inside);
+  const [intro, setIntro] = useState(false);
   const [screen, setScreen] = useState('');
   const [menu, setMenu] = useState(false);
   const [wipe, setWipe] = useState('');
@@ -26,7 +32,8 @@ export default function App() {
   const menuBtn = useRef(null);
   const cameFrom = useRef(null);
 
-  useEffect(() => { document.documentElement.classList.toggle('locked', !inside || menu || !!breach); }, [inside, menu, breach]);
+  useEffect(() => { document.documentElement.classList.toggle('locked', !inside || intro || menu || !!breach); }, [inside, intro, menu, breach]);
+  useEffect(() => { if (inside && !intro && breach !== 'game') audio.mood(breach ? -1 : MOOD[screen] ?? 0); }, [inside, intro, screen, breach]);
   useEffect(() => { // hash targets exist only after render
     const h = window.location.hash.slice(1); if (h) document.getElementById(h)?.scrollIntoView();
   }, []);
@@ -73,8 +80,9 @@ export default function App() {
   const label = SCREENS.find((s) => s.id === screen)?.label;
   return (
     <>
-      {!inside && <Gate onEnter={() => { try { sessionStorage.setItem('entered', '1'); } catch { /* private mode */ } setInside(true); }} />}
-      <div inert={inside && !breach ? undefined : ''}>
+      {gate && <Gate onStart={() => { if (reduced()) setInside(true); else setIntro(true); }} onGone={() => setGate(false)} />}
+      {intro && <Intro onReveal={() => { window.scrollTo(0, 0); setInside(true); }} onDone={() => setIntro(false)} />}
+      <div inert={inside && !intro && !breach ? undefined : ''}>
         <a className="skip" href="#sap">Skip to content</a>
         <header className="top">
           <a className="top-brand" href="#hero" onClick={(e) => { e.preventDefault(); navigate('hero'); }}><Mark size={20} /><span>Ismaeel Ibrahim</span></a>
@@ -82,7 +90,7 @@ export default function App() {
           <div className="top-actions">
             <button className="chip" onClick={() => { toggle(); play('select'); }} aria-pressed={on}><span className="vu" aria-hidden="true"><i /><i /><i /></span>Sound {on ? 'on' : 'off'}</button>
             <a className="chip hide-s" href={RESUME} target="_blank" rel="noopener noreferrer" onClick={() => play('select')}>Résumé</a>
-            <button className="chip" ref={menuBtn} aria-expanded={menu} onClick={() => { setMenu(!menu); play('clunk'); }}>{menu ? 'Close' : 'Menu'}</button>
+            <button className="chip" ref={menuBtn} aria-expanded={menu} onClick={() => { setMenu(!menu); play('slam'); }}>{menu ? 'Close' : 'Menu'}</button>
           </div>
         </header>
         {menu && <nav className="overlay" aria-label="All sections"><MenuBars go onPick={navigate} /></nav>}
@@ -96,11 +104,12 @@ export default function App() {
           <Contact />
         </main>
         <footer className="foot" inert={menu ? '' : undefined}>
-          <span className="foot-brand"><Mark size={26} /><b className="wordmark">IZZZ SYSTEMS</b></span>
-          <span>© 2026 Ismaeel Ibrahim</span>
+          <span className="foot-brand"><Mark size={26} /><b className="wordmark">ISMAEEL IBRAHIM</b></span>
+          <span>© 2026</span>
           <a href={GITHUB} target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href={LINKEDIN} target="_blank" rel="noopener noreferrer">LinkedIn</a>
           <a href={`mailto:${EMAIL}`}>Email</a>
+          <button className="quiet" onClick={() => { audio.mood(-1); setInside(false); setIntro(true); }}>Replay intro</button>
           <button onClick={startBreach}>Do not press</button>
         </footer>
       </div>

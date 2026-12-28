@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createStack } from '../lib/stack.js';
 import { useSound } from '../hooks/useSound.jsx';
+import { audio } from '../lib/audio.js';
 import { reduced } from '../hooks/useInView.js';
 import { Tri } from './Gate.jsx';
 
@@ -21,11 +22,11 @@ export default function Stack({ onClose }) {
     try {
       game.current = createStack(cv.current, {
         sound: play, still: reduced(),
-        onScore: (n, c) => { setScore(n); setCombo(c); },
+        onScore: (n, c) => { setScore(n); setCombo(c); audio.mood(Math.min(4, 1 + Math.floor(n / 4))); },
         onOver: (n) => {
           const up = n > bestRef.current; setRecord(up);
           if (up) { bestRef.current = n; setBest(n); try { localStorage.setItem('stackBest', String(n)); } catch { /* private mode */ } }
-          setMode('over');
+          setMode('over'); audio.mood(0, 0.4);
         },
       });
     } catch { setMode('failed'); }
@@ -39,7 +40,7 @@ export default function Stack({ onClose }) {
     return () => clearTimeout(t);
   }, [mode]);
 
-  const start = useCallback(() => { setScore(0); setCombo(0); setMode('play'); play('clunk'); game.current?.start(); }, [play]);
+  const start = useCallback(() => { setScore(0); setCombo(0); setMode('play'); audio.mood(1); play('clunk'); game.current?.start(); }, [play]);
 
   const key = (e) => {
     if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (!e.repeat) game.current?.press(); }

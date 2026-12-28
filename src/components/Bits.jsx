@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInView, reduced } from '../hooks/useInView.js';
 import { play } from '../lib/audio.js';
 
-export function Mark({ size = 24, flat = false, className = '' }) {
-  const c = flat ? ['currentColor', 'currentColor', 'currentColor'] : ['#FF2D00', '#C31E00', '#7F1200'];
+/* Ismaeel's initials, two slab capitals */
+export function Mark({ size = 24 }) {
   return (
-    <svg className={className} width={size} height={size * (92 / 90)} viewBox="0 0 90 92" aria-hidden="true">
-      <path fill={c[0]} d="M0 0h90v26H0z" /><path fill={c[1]} d="M26 33h64v26H26z" /><path fill={c[2]} d="M0 66h90v18l-8 8H0z" />
+    <svg width={size} height={size * (92 / 90)} viewBox="0 0 90 92" aria-hidden="true">
+      <path fill="#FF2D00" d="M0 0h41v24H31v44h10v24H0V68h10V24H0zM49 0h41v24H80v44h10v24H49V68h10V24H49z" />
     </svg>
   );
 }
@@ -34,10 +34,10 @@ export function Assemble({ children, go, delay = 0 }) {
   );
 }
 
-export function Heading({ children, note, id }) {
+export function Heading({ children, note, id, sound = 'load' }) {
   const ref = useRef(null);
   const seen = useInView(ref);
-  useEffect(() => { if (seen) play('load'); }, [seen]);
+  useEffect(() => { if (seen) play(sound); }, [seen, sound]);
   return (
     <header className="heading" ref={ref}>
       <h2 id={id} tabIndex={-1}><Assemble go={seen}>{children}</Assemble></h2>

@@ -31,7 +31,7 @@ export default function Gauge() {
 
   return (
     <section id="gauge" className="wrap gauge" aria-labelledby="gauge-h">
-      <Heading id="gauge-h" note="First product of IZZZ Systems. React web app and native iOS app, in TestFlight beta.">GAUGE MONEY</Heading>
+      <Heading id="gauge-h" sound="fall" note="First product of IZZZ Systems. React web app and native iOS app, in TestFlight beta.">GAUGE MONEY</Heading>
       <div className="gauge-grid">
         <div className="gauge-copy">
           <p className="lede">An AI personal finance app. I wrote the requirements, user stories and acceptance criteria. AI coding agents built from them. I reviewed and tested each result before accepting it.</p>

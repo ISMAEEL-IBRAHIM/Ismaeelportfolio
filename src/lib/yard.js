@@ -16,25 +16,26 @@ const CAM = [
 const smooth = (t) => t * t * (3 - 2 * t);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
-function skin(w, h, draw) {
+export function skin(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); draw(g);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-const ribs = (g, w, h, n) => { for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? '#8d8d8d' : '#f4f4f4'; g.fillRect((i * w) / n, 10, w / n, h - 20); } };
-function bars(g, x, y, s) { g.fillRect(x, y, 90 * s, 26 * s); g.fillRect(x + 26 * s, y + 33 * s, 64 * s, 26 * s); g.fillRect(x, y + 66 * s, 90 * s, 26 * s); }
+export const ribs = (g, w, h, n) => { for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? '#8d8d8d' : '#f4f4f4'; g.fillRect((i * w) / n, 10, w / n, h - 20); } };
+// the initials II, painted on container roofs
+function initials(g, x, y, s) { [0, 49].forEach((o) => { g.fillRect(x + o * s, y, 41 * s, 24 * s); g.fillRect(x + (o + 10) * s, y, 21 * s, 92 * s); g.fillRect(x + o * s, y + 68 * s, 41 * s, 24 * s); }); }
 
 export function materials(hot, shade = 1) {
   const color = hot ? new THREE.Color(0xff2d00) : new THREE.Color(shade, shade, shade);
   const side = skin(512, 216, (g) => {
     ribs(g, 512, 216, 44); g.fillStyle = '#fff'; g.fillRect(150, 62, 212, 92); g.fillStyle = '#111';
-    bars(g, 166, 78, 0.65); g.font = '800 50px "Archivo Variable", Arial'; g.fillText('IZZZ', 236, 126);
+    g.font = '800 46px "Archivo Variable", Arial'; g.textAlign = 'center'; g.fillText('ISMAEEL', 256, 125, 196);
   });
   const end = skin(212, 216, (g) => { g.fillStyle = '#999'; [50, 100, 156].forEach((x) => g.fillRect(x, 10, 7, 196)); g.fillRect(104, 0, 3, 216); });
   const top = skin(212, 512, (g) => {
     g.strokeStyle = '#1a1a1a'; g.lineWidth = 9; g.save(); g.beginPath(); g.rect(34, 210, 144, 226); g.clip();
     for (let y = 100; y < 640; y += 28) { g.beginPath(); g.moveTo(0, y); g.lineTo(212, y - 110); g.stroke(); }
-    g.restore(); g.fillStyle = '#1a1a1a'; bars(g, 62, 66, 1);
+    g.restore(); g.fillStyle = '#1a1a1a'; initials(g, 62, 66, 1);
   });
   const m = (map) => new THREE.MeshLambertMaterial({ map, color, emissive: hot ? 0xff2d00 : 0, emissiveIntensity: hot ? 0.28 : 0 });
   const s = m(side), e = m(end), t = m(top);
