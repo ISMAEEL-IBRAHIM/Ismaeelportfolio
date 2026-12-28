@@ -21,8 +21,8 @@ const MOOD = { hero: 0, sap: 2, gauge: 3, work: 2, skills: 3, about: 1, contact:
 
 export default function App() {
   const { on, toggle, play } = useSound();
-  const [inside, setInside] = useState(() => !!window.location.hash); // direct links go straight in
-  const [gate, setGate] = useState(!inside);
+  const [inside, setInside] = useState(false);
+  const [gate, setGate] = useState(true);
   const [intro, setIntro] = useState(false);
   const [screen, setScreen] = useState('');
   const [menu, setMenu] = useState(false);
@@ -34,8 +34,15 @@ export default function App() {
 
   useEffect(() => { document.documentElement.classList.toggle('locked', !inside || intro || menu || !!breach); }, [inside, intro, menu, breach]);
   useEffect(() => { if (inside && !intro && breach !== 'game') audio.mood(breach ? -1 : MOOD[screen] ?? 0); }, [inside, intro, screen, breach]);
-  useEffect(() => { // hash targets exist only after render
-    const h = window.location.hash.slice(1); if (h) document.getElementById(h)?.scrollIntoView();
+  useEffect(() => { // a refresh starts again from the top; only a shared link keeps its section
+    window.history.scrollRestoration = 'manual';
+    if (performance.getEntriesByType('navigation')[0]?.type === 'reload') window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }, []);
+  const enter = useCallback(() => { // everyone gets the intro, then lands on the linked section if there is one
+    const el = document.getElementById(window.location.hash.slice(1));
+    document.documentElement.classList.remove('locked');
+    if (el) el.scrollIntoView({ behavior: 'instant' }); else window.scrollTo(0, 0);
+    setInside(true);
   }, []);
   useEffect(() => {
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) setScreen(e.target.id); }), { rootMargin: '-45% 0px -50% 0px' });
@@ -80,8 +87,8 @@ export default function App() {
   const label = SCREENS.find((s) => s.id === screen)?.label;
   return (
     <>
-      {gate && <Gate onStart={() => { if (reduced()) setInside(true); else setIntro(true); }} onGone={() => setGate(false)} />}
-      {intro && <Intro onReveal={() => { window.scrollTo(0, 0); setInside(true); }} onDone={() => setIntro(false)} />}
+      {gate && <Gate onStart={() => { if (reduced()) enter(); else setIntro(true); }} onGone={() => setGate(false)} />}
+      {intro && <Intro onReveal={enter} onDone={() => setIntro(false)} />}
       <div inert={inside && !intro && !breach ? undefined : ''}>
         <a className="skip" href="#sap">Skip to content</a>
         <header className="top">
@@ -109,7 +116,7 @@ export default function App() {
           <a href={GITHUB} target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href={LINKEDIN} target="_blank" rel="noopener noreferrer">LinkedIn</a>
           <a href={`mailto:${EMAIL}`}>Email</a>
-          <button className="quiet" onClick={() => { audio.mood(-1); setInside(false); setIntro(true); }}>Replay intro</button>
+          <button className="quiet" onClick={() => { window.history.replaceState(null, '', window.location.pathname); audio.mood(-1); setInside(false); setIntro(true); }}>Replay intro</button>
           <button onClick={startBreach}>Do not press</button>
         </footer>
       </div>
