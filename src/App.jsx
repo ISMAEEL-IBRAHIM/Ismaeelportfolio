@@ -1,148 +1,113 @@
-import { Suspense, lazy, useState, useEffect, useCallback } from 'react';
-import Navbar from './components/Navbar';
-import Hero from './components/Hero';
-import MuteFAB from './components/MuteFAB';
-import KonamiOverlay from './components/KonamiOverlay';
-import { SoundProvider, useSound } from './hooks/useSound.jsx';
-import { useKonami } from './hooks/useKonami';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import Gate from './components/Gate.jsx';
+import Hero, { MenuBars } from './components/Hero.jsx';
+import OrderToCash from './components/OrderToCash.jsx';
+import Gauge from './components/Gauge.jsx';
+import Manifest from './components/Manifest.jsx';
+import Yard from './components/Yard.jsx';
+import Profile from './components/Profile.jsx';
+import Contact from './components/Contact.jsx';
+import { Mark } from './components/Bits.jsx';
+import { useSound } from './hooks/useSound.jsx';
+import { useKonami } from './hooks/useKonami.js';
+import { reduced } from './hooks/useInView.js';
+import { SCREENS, RESUME, GITHUB, LINKEDIN, EMAIL } from './lib/data.js';
 
-const Projects = lazy(() => import('./components/Projects'));
-const Skills = lazy(() => import('./components/Skills'));
-const About = lazy(() => import('./components/About'));
-const Contact = lazy(() => import('./components/Contact'));
-const Terminal = lazy(() => import('./components/Terminal'));
-const CaseStudyCarousel = lazy(() => import('./components/CaseStudyCarousel'));
+const Stack = lazy(() => import('./components/Stack.jsx'));
 
-/* Inner app — needs SoundContext */
-function AppInner() {
-    const [scrollProgress, setScrollProgress] = useState(0);
-    const [konamiVisible, setKonamiVisible] = useState(false);
-    const { play } = useSound();
+export default function App() {
+  const { on, toggle, play } = useSound();
+  const [inside, setInside] = useState(() => { try { return !!window.location.hash || sessionStorage.getItem('entered') === '1'; } catch { return false; } });
+  const [screen, setScreen] = useState('');
+  const [menu, setMenu] = useState(false);
+  const [wipe, setWipe] = useState('');
+  const [breach, setBreach] = useState('');
+  const busy = useRef(false);
+  const menuBtn = useRef(null);
+  const cameFrom = useRef(null);
 
-    // Milestone tracking
-    const milestonesHit = useState(() => new Set())[0];
-    const milestoneTones = { 25: 660, 50: 880, 75: 1047, 100: 1319 };
+  useEffect(() => { document.documentElement.classList.toggle('locked', !inside || menu || !!breach); }, [inside, menu, breach]);
+  useEffect(() => { // hash targets exist only after render
+    const h = window.location.hash.slice(1); if (h) document.getElementById(h)?.scrollIntoView();
+  }, []);
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) setScreen(e.target.id); }), { rootMargin: '-45% 0px -50% 0px' });
+    document.querySelectorAll('main > section').forEach((s) => io.observe(s));
+    return () => io.disconnect();
+  }, []);
 
-    useEffect(() => {
-        const handleScroll = () => {
-            const totalScroll = document.documentElement.scrollTop;
-            const windowHeight =
-                document.documentElement.scrollHeight - document.documentElement.clientHeight;
-            const pct = totalScroll / windowHeight;
-            setScrollProgress(pct);
+  const navigate = useCallback((id) => {
+    if (busy.current) return;
+    const jump = () => {
+      document.documentElement.classList.remove('locked');
+      const el = document.getElementById(id); el.scrollIntoView();
+      window.history.replaceState(null, '', `#${id}`); setMenu(false);
+      document.getElementById(`${id}-h`)?.focus({ preventScroll: true });
+    };
+    play('select');
+    if (reduced()) { jump(); return; }
+    busy.current = true; play('wipe'); setWipe('in');
+    setTimeout(() => { jump(); setWipe('out'); }, 430);
+    setTimeout(() => { setWipe(''); busy.current = false; }, 900);
+  }, [play]);
 
-            // Milestone dings at 25/50/75/100%
-            const pctInt = Math.floor(pct * 100);
-            for (const milestone of [25, 50, 75, 100]) {
-                if (pctInt >= milestone && !milestonesHit.has(milestone)) {
-                    milestonesHit.add(milestone);
-                    play('milestone', { freq: milestoneTones[milestone] });
-                }
-            }
-        };
-        window.addEventListener('scroll', handleScroll, { passive: true });
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, [play, milestonesHit]);
+  const startBreach = useCallback(() => {
+    if (breach) return;
+    cameFrom.current = document.activeElement; setBreach('alert'); play('alarm'); setTimeout(() => setBreach('game'), 2200);
+  }, [breach, play]);
+  useKonami(startBreach);
 
-    const handleKonami = useCallback(() => {
-        setKonamiVisible(true);
-        play('konami');
-    }, [play]);
+  useEffect(() => {
+    if (!menu) return undefined;
+    const k = (e) => { if (e.key === 'Escape') { setMenu(false); menuBtn.current?.focus(); } };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [menu]);
 
-    useKonami(handleKonami);
+  useEffect(() => { // Escape always leaves the game
+    if (!breach && cameFrom.current) { cameFrom.current.focus?.({ preventScroll: true }); cameFrom.current = null; }
+    if (breach !== 'game') return undefined;
+    const k = (e) => { if (e.key === 'Escape') setBreach(''); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [breach]);
 
-    return (
-        <>
-            <main id="hero-root" className="min-h-screen bg-braun-bg text-braun-ink selection:bg-braun-yellow/20">
-
-                {/* Konami overlay */}
-                <KonamiOverlay visible={konamiVisible} onClose={() => setKonamiVisible(false)} />
-
-                {/* Mute FAB */}
-                <MuteFAB onKonami={handleKonami} />
-
-                {/* Scroll progress — Braun yellow line */}
-                <div
-                    className="fixed top-0 left-0 right-0 z-[100] origin-left"
-                    style={{
-                        height: '3px',
-                        background: 'linear-gradient(90deg, #f7d820, #d4a800)',
-                        transform: `scaleX(${scrollProgress})`,
-                        boxShadow: '0 0 8px rgba(245,208,0,0.4)',
-                    }}
-                />
-
-                <Navbar onKonami={handleKonami} />
-                <Hero />
-
-                <Suspense fallback={<div className="h-40 bg-braun-bg" />}>
-                    <Skills />
-                </Suspense>
-
-                <Suspense fallback={<div className="h-96 bg-braun-bg" />}>
-                    <Projects />
-                </Suspense>
-
-                <Suspense fallback={<div className="h-96 bg-braun-bg" />}>
-                    <CaseStudyCarousel />
-                </Suspense>
-
-                <Suspense fallback={<div className="h-40 bg-braun-bg" />}>
-                    <About />
-                </Suspense>
-
-                <Suspense fallback={<div className="h-20 bg-braun-bg" />}>
-                    <Contact />
-                </Suspense>
-
-                <Suspense fallback={<div className="h-60 bg-braun-bg" />}>
-                    <Terminal onKonami={handleKonami} />
-                </Suspense>
-
-                {/* Footer */}
-                <footer className="border-t border-braun-border" style={{ background: 'linear-gradient(180deg, #1a1815, #151412)' }}>
-                    <div className="braun-container py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                        <div className="flex items-center gap-3">
-                            <span className="braun-tick" />
-                            <span className="braun-label">© 2026 Ismaeel Ibrahim</span>
-                        </div>
-                        <div className="flex gap-8">
-                            <a
-                                href="https://github.com/ismaeelibrahim"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="braun-label hover:text-braun-yellow transition-colors"
-                            >
-                                GitHub
-                            </a>
-                            <a
-                                href="https://www.linkedin.com/in/ismaeelibrahim"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="braun-label hover:text-braun-yellow transition-colors"
-                            >
-                                LinkedIn
-                            </a>
-                            <a
-                                href="mailto:ismaeelibrahim.dps@gmail.com"
-                                className="braun-label hover:text-braun-yellow transition-colors"
-                            >
-                                Email
-                            </a>
-                        </div>
-                    </div>
-                </footer>
-            </main>
-        </>
-    );
+  const label = SCREENS.find((s) => s.id === screen)?.label;
+  return (
+    <>
+      {!inside && <Gate onEnter={() => { try { sessionStorage.setItem('entered', '1'); } catch { /* private mode */ } setInside(true); }} />}
+      <div inert={inside && !breach ? undefined : ''}>
+        <a className="skip" href="#sap">Skip to content</a>
+        <header className="top">
+          <a className="top-brand" href="#hero" onClick={(e) => { e.preventDefault(); navigate('hero'); }}><Mark size={20} /><span>Ismaeel Ibrahim</span></a>
+          <span className="top-screen" key={label} aria-hidden="true">{label}</span>
+          <div className="top-actions">
+            <button className="chip" onClick={() => { toggle(); play('select'); }} aria-pressed={on}><span className="vu" aria-hidden="true"><i /><i /><i /></span>Sound {on ? 'on' : 'off'}</button>
+            <a className="chip hide-s" href={RESUME} target="_blank" rel="noopener noreferrer" onClick={() => play('select')}>Résumé</a>
+            <button className="chip" ref={menuBtn} aria-expanded={menu} onClick={() => { setMenu(!menu); play('clunk'); }}>{menu ? 'Close' : 'Menu'}</button>
+          </div>
+        </header>
+        {menu && <nav className="overlay" aria-label="All sections"><MenuBars go onPick={navigate} /></nav>}
+        <main inert={menu ? '' : undefined}>
+          <Hero go={inside} navigate={navigate} />
+          <OrderToCash />
+          <Gauge />
+          <Manifest navigate={navigate} />
+          <Yard />
+          <Profile />
+          <Contact />
+        </main>
+        <footer className="foot" inert={menu ? '' : undefined}>
+          <span className="foot-brand"><Mark size={26} /><b className="wordmark">IZZZ SYSTEMS</b></span>
+          <span>© 2026 Ismaeel Ibrahim</span>
+          <a href={GITHUB} target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href={LINKEDIN} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          <a href={`mailto:${EMAIL}`}>Email</a>
+          <button onClick={startBreach}>Do not press</button>
+        </footer>
+      </div>
+      {wipe && <div className={`wipe ${wipe}`} aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>}
+      {breach === 'alert' && <div className="breach" role="alert"><p><span className="sr-only">System breach</span><span aria-hidden="true">{'SYS BREACH  ▲  '.repeat(14)}</span></p></div>}
+      {breach === 'game' && <Suspense fallback={null}><Stack onClose={() => setBreach('')} /></Suspense>}
+      <div className="raster" aria-hidden="true" />
+    </>
+  );
 }
-
-function App() {
-    return (
-        <SoundProvider>
-            <AppInner />
-        </SoundProvider>
-    );
-}
-
-export default App;
